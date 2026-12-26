@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import express from "express";
 import cors from "cors";
 import {
@@ -14,7 +16,9 @@ import {
   BorderStyle,
   ShadingType,
   AlignmentType,
-  LevelFormat
+  LevelFormat,
+  Footer,
+  ImageRun
 } from "docx";
 
 const app = express();
@@ -32,6 +36,8 @@ const BORDER_COLOR = "D0D0D8";
 const TABLE_HEADER_BG = "7A1F3D";
 const TABLE_ALT_BG = "F7F5F6";
 
+const LOGO_PATH = path.resolve("public/logo.jpg");
+
 function parseDataUrl(dataUrl) {
   const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl || "");
   if (!match) return null;
@@ -40,12 +46,16 @@ function parseDataUrl(dataUrl) {
 
 function normalizeText(str) {
   return (str || "")
+    .replace(/^#{1,6}\s*/gm, "")
     .replace(/\$(?:\\mathrm\{)?H_2SO_4\}?\$/g, "H2SO4")
     .replace(/H_2SO_4/g, "H2SO4")
     .replace(/\r/g, "");
 }
 
-function parseInlineRuns(text, { font = "Verdana", size = 20, color = TEXT_COLOR, bold = false, italics = false } = {}) {
+function parseInlineRuns(
+  text,
+  { font = "Verdana", size = 20, color = TEXT_COLOR, bold = false, italics = false } = {}
+) {
   const cleaned = normalizeText(text);
   const tokenRegex = /(\*\*[^*\n]+?\*\*|\*[^*\n]+?\*|`[^`\n]+?`)/g;
   const runs = [];
@@ -192,11 +202,11 @@ function buildWordTable(rows) {
 function buildDocxChildren(markdownText) {
   const lines = normalizeText(markdownText).split("\n");
   const children = [];
+  let seenTitle = false;
   let i = 0;
 
   while (i < lines.length) {
-    const rawLine = lines[i];
-    const line = rawLine.trim();
+    const line = lines[i].trim();
 
     if (!line) {
       i++;
@@ -236,46 +246,8 @@ function buildDocxChildren(markdownText) {
       continue;
     }
 
-    if (line.startsWith("### ")) {
-      children.push(
-        new Paragraph({
-          heading: HeadingLevel.HEADING_3,
-          spacing: { before: 200, after: 80 },
-          keepNext: true,
-          children: parseInlineRuns(line.slice(4), {
-            font: "Verdana",
-            size: 21,
-            color: MUTED_COLOR,
-            bold: true
-          })
-        })
-      );
-      i++;
-      continue;
-    }
-
-    if (line.startsWith("## ")) {
-      children.push(
-        new Paragraph({
-          heading: HeadingLevel.HEADING_2,
-          spacing: { before: 260, after: 100 },
-          keepNext: true,
-          border: {
-            bottom: { style: BorderStyle.SINGLE, size: 4, color: BORDER_COLOR, space: 4 }
-          },
-          children: parseInlineRuns(line.slice(3), {
-            font: "Verdana",
-            size: 24,
-            color: TEXT_COLOR,
-            bold: true
-          })
-        })
-      );
-      i++;
-      continue;
-    }
-
-    if (line.startsWith("# ")) {
+    if (!seenTitle) {
+      seenTitle = true;
       children.push(
         new Paragraph({
           heading: HeadingLevel.HEADING_1,
@@ -284,10 +256,31 @@ function buildDocxChildren(markdownText) {
           border: {
             bottom: { style: BorderStyle.SINGLE, size: 12, color: BRAND_COLOR, space: 6 }
           },
-          children: parseInlineRuns(line.slice(2), {
+          children: parseInlineRuns(line.replace(/^\*\*|\*\*$/g, ""), {
             font: "Verdana",
             size: 30,
             color: BRAND_COLOR,
+            bold: true
+          })
+        })
+      );
+      i++;
+      continue;
+    }
+
+    if (/^\*\*[^*]+\*\*$/.test(line)) {
+      children.push(
+        new Paragraph({
+          heading: HeadingLevel.HEADING_2,
+          spacing: { before: 260, after: 100 },
+          keepNext: true,
+          border: {
+            bottom: { style: BorderStyle.SINGLE, size: 4, color: BORDER_COLOR, space: 4 }
+          },
+          children: parseInlineRuns(line.slice(2, -2), {
+            font: "Verdana",
+            size: 24,
+            color: TEXT_COLOR,
             bold: true
           })
         })
@@ -344,6 +337,34 @@ function buildDocxChildren(markdownText) {
   }
 
   return children;
+}
+
+function buildFooter() {
+  const logoExists = fs.existsSync(LOGO_PATH);
+  if (!logoExists) {
+    return new Footer({ children: [] });
+  }
+
+  const logoBuffer = fs.readFileSync(LOGO_PATH);
+  // 2.5 cm ≈ 94.5 px bij 96 dpi; behoud de originele beeldverhouding van de bijgevoegde banner
+  const targetWidthPx = 95;
+  const targetHeightPx = 30;
+
+  return new Footer({
+    children: [
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 80, after: 0 },
+        children: [
+          new ImageRun({
+            type: "jpg",
+            data: logoBuffer,
+            transformation: { width: targetWidthPx, height: targetHeightPx }
+          })
+        ]
+      })
+    ]
+  });
 }
 
 app.post("/fiche", async (req, res) => {
@@ -429,8 +450,11 @@ app.post("/fiche", async (req, res) => {
             properties: {
               page: {
                 size: { width: 11906, height: 16838 },
-                margin: { top: 900, right: 900, bottom: 900, left: 900 }
+                margin: { top: 900, right: 900, bottom: 1100, left: 900 }
               }
+            },
+            footers: {
+              default: buildFooter()
             },
             children: buildDocxChildren(text)
           }
