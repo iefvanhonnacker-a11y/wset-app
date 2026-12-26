@@ -123,8 +123,10 @@
     .output th { background: #f2f2f6; font-weight: 700; }
     .status { font-size: 0.85rem; color: var(--accent); margin-top: 8px; font-weight: 600; }
 
+    .print-footer { display: none; }
+
     @media print {
-      @page { margin: 14mm; }
+      @page { margin: 14mm 14mm 24mm 14mm; }
       body { background: #ffffff !important; padding: 0 !important; }
       .wrap > h1,
       .wrap > .sub,
@@ -144,6 +146,23 @@
         border: 0 !important;
         padding: 0 !important;
         font-size: 10.5pt !important;
+      }
+      .print-footer {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 16mm;
+        background: #ffffff;
+      }
+      .print-footer img {
+        max-width: 2.5cm;
+        width: 2.5cm;
+        height: auto;
+        object-fit: contain;
       }
     }
   </style>
@@ -215,6 +234,10 @@
       <label style="margin-top:0;">Resultaat</label>
       <div id="output" class="output">Nog geen fiche gegenereerd.</div>
     </div>
+  </div>
+
+  <div class="print-footer" aria-hidden="true">
+    <img src="/logo.jpg" alt="Logo" />
   </div>
 
   <script>
