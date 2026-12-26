@@ -126,7 +126,7 @@
     .print-footer { display: none; }
 
     @media print {
-      @page { margin: 14mm 14mm 24mm 14mm; }
+      @page { margin: 14mm 14mm 22mm 14mm; }
       body { background: #ffffff !important; padding: 0 !important; }
       .wrap > h1,
       .wrap > .sub,
@@ -155,14 +155,12 @@
         bottom: 0;
         left: 0;
         right: 0;
-        height: 16mm;
+        height: 14mm;
         background: #ffffff;
-      }
-      .print-footer img {
-        max-width: 2.5cm;
-        width: 2.5cm;
-        height: auto;
-        object-fit: contain;
+        font-family: Verdana, Geneva, sans-serif;
+        font-size: 9pt;
+        color: #555555;
+        border-top: 1px solid #e0e0e5;
       }
     }
   </style>
@@ -236,9 +234,7 @@
     </div>
   </div>
 
-  <div class="print-footer" aria-hidden="true">
-    <img src="/logo.jpg" alt="Logo" />
-  </div>
+  <div class="print-footer" aria-hidden="true">Ief Vanhonnacker DipWSET</div>
 
   <script>
     const BASE_SYSTEM_PROMPT = `Je bent een ervaren wijndocent en sommelier. Maak heldere, betrouwbare technische wijnfiches in het Nederlands.
