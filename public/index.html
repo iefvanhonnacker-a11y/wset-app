@@ -169,10 +169,10 @@
         <div>
           <label for="outputFormat">Uitvoer</label>
           <select id="outputFormat">
-            <option value="tekst in de app" selected>Tekst in de app</option>
+            <option value="Word en PDF" selected>Word en PDF (standaard)</option>
+            <option value="tekst in de app">Tekst in de app</option>
             <option value="Word (gestructureerde tekst klaar voor export)">Word-klaar</option>
             <option value="PDF (gestructureerde tekst klaar voor export)">PDF-klaar</option>
-            <option value="Word en PDF">Word en PDF</option>
           </select>
         </div>
       </div>
@@ -220,12 +220,19 @@
     const BASE_SYSTEM_PROMPT = `Je bent een ervaren wijndocent en sommelier. Maak heldere, betrouwbare technische wijnfiches in het Nederlands.
 
 Verplichte structuur- en inhoudsregels:
-- Begin ALTIJD direct met de hoofdtitel (# ...) en de overzichtstabel.
+- Gebruik NOOIT het hekje (#) in de gegenereerde tekst (geen Markdown-koppen met #). Gebruik voor koppen en titels gewone tekst of **vetgedrukte** titels op een eigen regel.
+- Begin ALTIJD direct met de titel van de wijnfiche en de overzichtstabel.
 - Laat de volgende rubrieken volledig WEG:
   * Rubriek 1: Identiteit van de wijn (geen aparte identiteitssectie vooraf)
   * Rubriek 2: Onderzoeksverantwoording / bronvolgorde
   * Rubriek 15: Didactische synthese
-- Neem de overige relevante inhoud van de wijnfiche op (producent/domein, geografie & appellatie, klimaat/bodem/wijngaard, druivenrassen, jaargang, wijnbouw/vinificatie/rijping, proefbeschrijving, kwaliteit & bewaarpotentieel, restaurantservice, wijn-spijs, prijs/verkrijgbaarheid, bronnen/onzekerheden).
+- Bij druivenrassen: geef voor de 2 belangrijkste hoofddruiven telkens een korte WSET-beschrijving in EXACT deze volgorde:
+  1. Rijpingsperiode (vroeg tot laat rijpend)
+  2. Schildikte (dun, gemiddeld of dik)
+  3. Typische aroma's
+  4. Zuren (laag, gemiddeld, hoog)
+  5. Tannine (alleen bij blauwe druiven: laag, gemiddeld, hoog)
+- Lever de uitvoer altijd voorbereid voor Word en PDF (strakke tabellen, korte alinea's, duidelijke secties).
 - Pas taal, terminologie en diepgang strikt aan aan het gekozen WSET-niveau en of het een leerlingenfiche of uitgebreide fiche betreft.
 - Vermijd onbevestigde claims; markeer onzekerheden kort als 'Waarschijnlijk' of 'Niet bevestigd'.`;
 
@@ -275,6 +282,7 @@ Verplichte structuur- en inhoudsregels:
       let inUl = false;
       let inOl = false;
       let inTable = false;
+      let seenTitle = false;
 
       const closeLists = () => {
         if (inUl) { html += "</ul>"; inUl = false; }
@@ -285,7 +293,7 @@ Verplichte structuur- en inhoudsregels:
       };
 
       for (const rawLine of lines) {
-        const line = rawLine.trim();
+        const line = rawLine.trim().replace(/^#{1,6}\s*/, "");
 
         if (!line) {
           closeLists();
@@ -313,15 +321,9 @@ Verplichte structuur- en inhoudsregels:
           closeTable();
         }
 
-        if (line.startsWith("### ")) {
-          closeLists();
-          html += `<h3>${formatInline(line.slice(4))}</h3>`;
-        } else if (line.startsWith("## ")) {
-          closeLists();
-          html += `<h2>${formatInline(line.slice(3))}</h2>`;
-        } else if (line.startsWith("# ")) {
-          closeLists();
-          html += `<h1>${formatInline(line.slice(2))}</h1>`;
+        if (!seenTitle) {
+          seenTitle = true;
+          html += `<h1>${formatInline(line.replace(/^\*\*|\*\*$/g, ""))}</h1>`;
         } else if (/^[\*\-]\s+/.test(line)) {
           if (inOl) { html += "</ol>"; inOl = false; }
           if (!inUl) { html += "<ul>"; inUl = true; }
@@ -330,6 +332,9 @@ Verplichte structuur- en inhoudsregels:
           if (inUl) { html += "</ul>"; inUl = false; }
           if (!inOl) { html += "<ol>"; inOl = true; }
           html += `<li>${formatInline(line.replace(/^\d+\.\s+/, ""))}</li>`;
+        } else if (/^\*\*[^*]+\*\*$/.test(line)) {
+          closeLists();
+          html += `<h2>${formatInline(line.slice(2, -2))}</h2>`;
         } else {
           closeLists();
           html += `<p>${formatInline(line)}</p>`;
@@ -371,12 +376,17 @@ Verplichte structuur- en inhoudsregels:
         ? "Meer uitgebreide fiche (met extra technische en analytische toelichting)"
         : "Beknopte fiche voor leerlingen";
 
+      const selectedOutput = els.outputFormat.value;
+      const exportInstruction = selectedOutput === "Word en PDF"
+        ? "Word en PDF (altijd beide formaten voorbereiden)"
+        : `${selectedOutput} (altijd ook geschikt voor Word en PDF)`;
+
       return [
         "Mijn input voor deze opdracht",
         `- Wijnen, etiketten of documenten: ${els.wines.value.trim() || "[zie bijlagen]"}`,
         `- Niveau: ${els.level.value}`,
         `- Type fiche: ${modeLabel}`,
-        `- Uitvoer: ${els.outputFormat.value}`,
+        `- Uitvoer: ${exportInstruction}`,
         `- Voorbeeldfiche of huisstijl: ${els.extra.value.trim() || "[geen]"}`,
         `- Menu voor wijn-spijsadvies: ${els.menu.value.trim() || "[geen]"}`,
         `- Raadpleegdatum: ${new Date().toISOString().slice(0, 10)}`
@@ -386,80 +396,13 @@ Verplichte structuur- en inhoudsregels:
     els.generateBtn.addEventListener("click", async () => {
       const endpoint = (els.endpoint.value || defaultEndpoint).trim();
       const userPrompt = buildUserPrompt();
-      const wantsDocx = els.outputFormat.value.toLowerCase().includes("word");
 
       els.generateBtn.disabled = true;
       latestDocxBase64 = null;
       els.downloadDocxBtn.disabled = true;
-      els.status.textContent = "Bezig met opstellen van de fiche...";
+      els.status.textContent = "Bezig met opstellen van de fiche (Word & PDF)...";
       try {
         const res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            systemPrompt: BASE_SYSTEM_PROMPT,
-            userPrompt,
-            attachments,
-            exportDocx: wantsDocx
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Onbekende fout");
-        latestRawMarkdown = data.text || "";
-        els.output.innerHTML = renderMarkdown(latestRawMarkdown);
-        if (data.docxBase64) {
-          latestDocxBase64 = data.docxBase64;
-          els.downloadDocxBtn.disabled = false;
-        }
-        els.status.textContent = "Klaar.";
-      } catch (err) {
-        els.status.textContent = "Fout: " + err.message;
-      } finally {
-        els.generateBtn.disabled = false;
-      }
-    });
-
-    els.copyBtn.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(els.output.innerText);
-      els.status.textContent = "Gekopieerd naar klembord.";
-    });
-
-    els.downloadMdBtn.addEventListener("click", () => {
-      const blob = new Blob([latestRawMarkdown || els.output.innerText], { type: "text/markdown;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `wset-fiche-${new Date().toISOString().slice(0, 10)}.md`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    els.downloadPdfBtn.addEventListener("click", () => {
-      const text = (els.output.innerText || "").trim();
-      if (!text || text === "Nog geen fiche gegenereerd.") {
-        els.status.textContent = "Genereer eerst een fiche voor je een PDF downloadt.";
-        return;
-      }
-      const prevTitle = document.title;
-      const stamp = new Date().toISOString().slice(0, 10);
-      document.title = `wset-fiche-${stamp}`;
-      window.print();
-      setTimeout(() => { document.title = prevTitle; }, 500);
-    });
-
-    els.downloadDocxBtn.addEventListener("click", () => {
-      if (!latestDocxBase64) return;
-      const bytes = Uint8Array.from(atob(latestDocxBase64), (c) => c.charCodeAt(0));
-      const blob = new Blob([bytes], {
-        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `wset-fiche-${new Date().toISOString().slice(0, 10)}.docx`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-  </script>
-</body>
-</html>
