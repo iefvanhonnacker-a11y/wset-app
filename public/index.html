@@ -226,12 +226,12 @@ Verplichte structuur- en inhoudsregels:
   * Rubriek 1: Identiteit van de wijn (geen aparte identiteitssectie vooraf)
   * Rubriek 2: Onderzoeksverantwoording / bronvolgorde
   * Rubriek 15: Didactische synthese
-- Bij druivenrassen: geef voor de 2 belangrijkste hoofddruiven telkens een korte WSET-beschrijving in EXACT deze volgorde:
-  1. Rijpingsperiode (vroeg tot laat rijpend)
-  2. Schildikte (dun, gemiddeld of dik)
-  3. Typische aroma's
+- Bij druivenrassen: geef voor de 2 belangrijkste hoofddruiven telkens een korte WSET-beschrijving met verplicht:
+  1. Belangrijkste aroma's
+  2. Rijpingstijd (vroeg tot laat rijpend)
+  3. Schildikte (dun, gemiddeld of dik)
   4. Zuren (laag, gemiddeld, hoog)
-  5. Tannine (alleen bij blauwe druiven: laag, gemiddeld, hoog)
+  5. Tannine (alleen bij rood: laag, gemiddeld, hoog)
 - Lever de uitvoer altijd voorbereid voor Word en PDF (strakke tabellen, korte alinea's, duidelijke secties).
 - Pas taal, terminologie en diepgang strikt aan aan het gekozen WSET-niveau en of het een leerlingenfiche of uitgebreide fiche betreft.
 - Vermijd onbevestigde claims; markeer onzekerheden kort als 'Waarschijnlijk' of 'Niet bevestigd'.`;
@@ -406,3 +406,69 @@ Verplichte structuur- en inhoudsregels:
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            systemPrompt: BASE_SYSTEM_PROMPT,
+            userPrompt,
+            attachments,
+            exportDocx: true
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Onbekende fout");
+        latestRawMarkdown = (data.text || "").replace(/^#{1,6}\s*/gm, "");
+        els.output.innerHTML = renderMarkdown(latestRawMarkdown);
+        if (data.docxBase64) {
+          latestDocxBase64 = data.docxBase64;
+          els.downloadDocxBtn.disabled = false;
+        }
+        els.status.textContent = "Klaar (Word en PDF beschikbaar).";
+      } catch (err) {
+        els.status.textContent = "Fout: " + err.message;
+      } finally {
+        els.generateBtn.disabled = false;
+      }
+    });
+
+    els.copyBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(els.output.innerText);
+      els.status.textContent = "Gekopieerd naar klembord.";
+    });
+
+    els.downloadMdBtn.addEventListener("click", () => {
+      const blob = new Blob([latestRawMarkdown || els.output.innerText], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `wset-fiche-${new Date().toISOString().slice(0, 10)}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    els.downloadPdfBtn.addEventListener("click", () => {
+      const text = (els.output.innerText || "").trim();
+      if (!text || text === "Nog geen fiche gegenereerd.") {
+        els.status.textContent = "Genereer eerst een fiche voor je een PDF downloadt.";
+        return;
+      }
+      const prevTitle = document.title;
+      const stamp = new Date().toISOString().slice(0, 10);
+      document.title = `wset-fiche-${stamp}`;
+      window.print();
+      setTimeout(() => { document.title = prevTitle; }, 500);
+    });
+
+    els.downloadDocxBtn.addEventListener("click", () => {
+      if (!latestDocxBase64) return;
+      const bytes = Uint8Array.from(atob(latestDocxBase64), (c) => c.charCodeAt(0));
+      const blob = new Blob([bytes], {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `wset-fiche-${new Date().toISOString().slice(0, 10)}.docx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
