@@ -4,19 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="WSET Fiches" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <title>WSET Diploma Wijnfiche App</title>
   <style>
     :root {
-      --bg: #0f0d10;
-      --card: #1a161d;
-      --border: #2e2634;
-      --text: #f4f1f6;
-      --muted: #b5adc0;
-      --accent: #9b2c4e;
-      --accent-2: #d4a373;
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --border: #d8d8df;
+      --text: #111111;
+      --muted: #555555;
+      --accent: #7a1f3d;
+      --accent-2: #5c162d;
     }
     * { box-sizing: border-box; }
     body {
@@ -28,7 +28,7 @@
       line-height: 1.5;
     }
     .wrap { max-width: 900px; margin: 0 auto; }
-    h1 { font-size: 1.4rem; margin: 12px 0 4px; }
+    h1 { font-size: 1.45rem; margin: 12px 0 4px; color: #111; }
     .sub { color: var(--muted); font-size: 0.92rem; margin-bottom: 18px; }
     .card {
       background: var(--card);
@@ -36,12 +36,13 @@
       border-radius: 14px;
       padding: 16px;
       margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 6px; font-weight: 600; }
+    label { display: block; font-size: 0.85rem; color: #333; margin: 10px 0 6px; font-weight: 600; }
     input, select, textarea {
       width: 100%;
-      background: #120f14;
-      color: var(--text);
+      background: #ffffff;
+      color: #111111;
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px 12px;
@@ -51,12 +52,13 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
     .thumb {
-      background: #120f14;
+      background: #f9f9fb;
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px;
       font-size: 0.8rem;
       max-width: 170px;
+      color: #222;
     }
     .thumb img { width: 100%; height: 96px; object-fit: cover; border-radius: 6px; display: block; margin-bottom: 6px; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
@@ -70,19 +72,32 @@
       font-size: 0.95rem;
       cursor: pointer;
     }
-    button.secondary { background: #26202b; border: 1px solid var(--border); }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button:hover:not(:disabled) { background: var(--accent-2); }
+    button.secondary { background: #ffffff; color: #111; border: 1px solid var(--border); }
+    button.secondary:hover:not(:disabled) { background: #f0f0f4; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     .output {
-      white-space: pre-wrap;
       font-family: Verdana, Geneva, sans-serif;
-      font-size: 0.92rem;
-      background: #120f14;
+      font-size: 0.95rem;
+      background: #ffffff;
+      color: #111111;
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px;
+      padding: 20px;
       min-height: 180px;
+      line-height: 1.6;
     }
-    .status { font-size: 0.85rem; color: var(--accent-2); margin-top: 8px; }
+    .output h1 { font-size: 1.35rem; margin: 0 0 12px; color: #7a1f3d; border-bottom: 2px solid #7a1f3d; padding-bottom: 6px; }
+    .output h2 { font-size: 1.15rem; margin: 18px 0 8px; color: #111; border-bottom: 1px solid #e0e0e5; padding-bottom: 4px; }
+    .output h3 { font-size: 1.02rem; margin: 14px 0 6px; color: #333; }
+    .output p { margin: 6px 0 10px; }
+    .output ul, .output ol { margin: 6px 0 12px 22px; padding: 0; }
+    .output li { margin-bottom: 4px; }
+    .output hr { border: 0; border-top: 1px solid #dcdce2; margin: 14px 0; }
+    .output table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.9rem; }
+    .output th, .output td { border: 1px solid #d0d0d8; padding: 8px 10px; text-align: left; vertical-align: top; }
+    .output th { background: #f2f2f6; font-weight: 700; }
+    .status { font-size: 0.85rem; color: var(--accent); margin-top: 8px; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -157,7 +172,7 @@
   </div>
 
   <script>
-    const SYSTEM_PROMPT = `Je bent een ervaren sommelier, wijnonderzoeker en wijndocent op WSET Level 4 Diploma-niveau. Maak uitgebreide, betrouwbare en didactisch bruikbare technische wijnfiches in het Nederlands.
+    const SYSTEM_PROMPT = `Je bent een ervaren sommelier, wijnonderzoeker en wijndocent op WSET Level 4 Diploma-niveau. Maak uitgebreide, betrouwbare en didactisch brugbare technische wijnfiches in het Nederlands.
 Volg strikt de 19 onderdelen van de WSET Diploma-fiche:
 1. Identiteit (voor- en achteretiket, producent/bottelaar/merk/importeur, twijfel expliciet melden).
 2. Onderzoek en bronvolgorde (1. officiële fiche, 2. website producent, 3. appellatieorganisatie, 4. importeur, 5. vakpublicaties; geen verzinsels; 'Niet bevestigd door de producent' of 'Waarschijnlijk').
@@ -203,6 +218,92 @@ Volg strikt de 19 onderdelen van de WSET Diploma-fiche:
 
     let attachments = [];
     let latestDocxBase64 = null;
+    let latestRawMarkdown = "";
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function formatInline(str) {
+      return escapeHtml(str)
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^\*\n]+?)\*/g, "<em>$1</em>");
+    }
+
+    function renderMarkdown(md) {
+      const lines = (md || "").split(/\r?\n/);
+      let html = "";
+      let inUl = false;
+      let inOl = false;
+      let inTable = false;
+
+      const closeLists = () => {
+        if (inUl) { html += "</ul>"; inUl = false; }
+        if (inOl) { html += "</ol>"; inOl = false; }
+      };
+      const closeTable = () => {
+        if (inTable) { html += "</tbody></table>"; inTable = false; }
+      };
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+
+        if (!line) {
+          closeLists();
+          closeTable();
+          continue;
+        }
+        if (/^---+$/.test(line)) {
+          closeLists();
+          closeTable();
+          html += "<hr>";
+          continue;
+        }
+        if (line.startsWith("|") && line.endsWith("|")) {
+          closeLists();
+          const cells = line.slice(1, -1).split("|").map(c => c.trim());
+          if (cells.every(c => /^:?-+:?$/.test(c))) continue;
+          if (!inTable) {
+            html += "<table><thead><tr>" + cells.map(c => `<th>${formatInline(c)}</th>`).join("") + "</tr></thead><tbody>";
+            inTable = true;
+          } else {
+            html += "<tr>" + cells.map(c => `<td>${formatInline(c)}</td>`).join("") + "</tr>";
+          }
+          continue;
+        } else {
+          closeTable();
+        }
+
+        if (line.startsWith("### ")) {
+          closeLists();
+          html += `<h3>${formatInline(line.slice(4))}</h3>`;
+        } else if (line.startsWith("## ")) {
+          closeLists();
+          html += `<h2>${formatInline(line.slice(3))}</h2>`;
+        } else if (line.startsWith("# ")) {
+          closeLists();
+          html += `<h1>${formatInline(line.slice(2))}</h1>`;
+        } else if (/^[\*\-]\s+/.test(line)) {
+          if (inOl) { html += "</ol>"; inOl = false; }
+          if (!inUl) { html += "<ul>"; inUl = true; }
+          html += `<li>${formatInline(line.replace(/^[\*\-]\s+/, ""))}</li>`;
+        } else if (/^\d+\.\s+/.test(line)) {
+          if (inUl) { html += "</ul>"; inUl = false; }
+          if (!inOl) { html += "<ol>"; inOl = true; }
+          html += `<li>${formatInline(line.replace(/^\d+\.\s+/, ""))}</li>`;
+        } else {
+          closeLists();
+          html += `<p>${formatInline(line)}</p>`;
+        }
+      }
+
+      closeLists();
+      closeTable();
+      return html;
+    }
 
     els.files.addEventListener("change", async () => {
       attachments = [];
@@ -262,7 +363,8 @@ Volg strikt de 19 onderdelen van de WSET Diploma-fiche:
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Onbekende fout");
-        els.output.textContent = data.text || "";
+        latestRawMarkdown = data.text || "";
+        els.output.innerHTML = renderMarkdown(latestRawMarkdown);
         if (data.docxBase64) {
           latestDocxBase64 = data.docxBase64;
           els.downloadDocxBtn.disabled = false;
@@ -276,12 +378,12 @@ Volg strikt de 19 onderdelen van de WSET Diploma-fiche:
     });
 
     els.copyBtn.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(els.output.textContent);
+      await navigator.clipboard.writeText(els.output.innerText);
       els.status.textContent = "Gekopieerd naar klembord.";
     });
 
     els.downloadMdBtn.addEventListener("click", () => {
-      const blob = new Blob([els.output.textContent], { type: "text/markdown;charset=utf-8" });
+      const blob = new Blob([latestRawMarkdown || els.output.innerText], { type: "text/markdown;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
