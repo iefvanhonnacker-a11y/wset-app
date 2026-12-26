@@ -1,5 +1,3 @@
-import fs from "fs";
-import path from "path";
 import express from "express";
 import cors from "cors";
 import {
@@ -17,8 +15,7 @@ import {
   ShadingType,
   AlignmentType,
   LevelFormat,
-  Footer,
-  ImageRun
+  Footer
 } from "docx";
 
 const app = express();
@@ -35,8 +32,6 @@ const MUTED_COLOR = "444444";
 const BORDER_COLOR = "D0D0D8";
 const TABLE_HEADER_BG = "7A1F3D";
 const TABLE_ALT_BG = "F7F5F6";
-
-const LOGO_PATH = path.resolve("public/logo.jpg");
 
 function parseDataUrl(dataUrl) {
   const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl || "");
@@ -340,26 +335,20 @@ function buildDocxChildren(markdownText) {
 }
 
 function buildFooter() {
-  const logoExists = fs.existsSync(LOGO_PATH);
-  if (!logoExists) {
-    return new Footer({ children: [] });
-  }
-
-  const logoBuffer = fs.readFileSync(LOGO_PATH);
-  // 2.5 cm ≈ 94.5 px bij 96 dpi; behoud de originele beeldverhouding van de bijgevoegde banner
-  const targetWidthPx = 95;
-  const targetHeightPx = 30;
-
   return new Footer({
     children: [
       new Paragraph({
         alignment: AlignmentType.CENTER,
         spacing: { before: 80, after: 0 },
+        border: {
+          top: { style: BorderStyle.SINGLE, size: 4, color: BORDER_COLOR, space: 4 }
+        },
         children: [
-          new ImageRun({
-            type: "jpg",
-            data: logoBuffer,
-            transformation: { width: targetWidthPx, height: targetHeightPx }
+          new TextRun({
+            text: "Ief Vanhonnacker DipWSET",
+            font: "Verdana",
+            size: 17,
+            color: MUTED_COLOR
           })
         ]
       })
