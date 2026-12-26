@@ -1,14 +1,36 @@
 import express from "express";
 import cors from "cors";
-import { Document, Packer, Paragraph, TextRun, PageBreak, HeadingLevel } from "docx";
+import {
+  Document,
+  Packer,
+  Paragraph,
+  TextRun,
+  PageBreak,
+  HeadingLevel,
+  Table,
+  TableRow,
+  TableCell,
+  WidthType,
+  BorderStyle,
+  ShadingType,
+  AlignmentType,
+  LevelFormat
+} from "docx";
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: "35mb" }));
+app.use(express.json({ limit: "25mb" }));
 app.use(express.static("public"));
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 10000;
 const API_KEY = process.env.GEMINI_API_KEY;
+
+const BRAND_COLOR = "7A1F3D";
+const TEXT_COLOR = "111111";
+const MUTED_COLOR = "444444";
+const BORDER_COLOR = "D0D0D8";
+const TABLE_HEADER_BG = "7A1F3D";
+const TABLE_ALT_BG = "F7F5F6";
 
 function parseDataUrl(dataUrl) {
   const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl || "");
@@ -16,35 +38,312 @@ function parseDataUrl(dataUrl) {
   return { mimeType: match[1], data: match[2] };
 }
 
-function buildDocxParagraphs(markdownText) {
-  const lines = (markdownText || "").split(/\r?\n/);
-  const paragraphs = [];
+function normalizeText(str) {
+  return (str || "")
+    .replace(/\$(?:\\mathrm\{)?H_2SO_4\}?\$/g, "H2SO4")
+    .replace(/H_2SO_4/g, "H2SO4")
+    .replace(/\r/g, "");
+}
 
-  for (const rawLine of lines) {
-    const line = rawLine.trimEnd();
-    if (line.trim() === "---PAGEBREAK---") {
-      paragraphs.push(new Paragraph({ children: [new PageBreak()] }));
-      continue;
+function parseInlineRuns(text, { font = "Verdana", size = 20, color = TEXT_COLOR, bold = false, italics = false } = {}) {
+  const cleaned = normalizeText(text);
+  const tokenRegex = /(\*\*[^*\n]+?\*\*|\*[^*\n]+?\*|`[^`\n]+?`)/g;
+  const runs = [];
+  let lastIndex = 0;
+  let match;
+
+  while ((match = tokenRegex.exec(cleaned)) !== null) {
+    if (match.index > lastIndex) {
+      const plain = cleaned.slice(lastIndex, match.index);
+      if (plain) {
+        runs.push(new TextRun({ text: plain, font, size, color, bold, italics }));
+      }
     }
-    if (line.startsWith("## ")) {
-      paragraphs.push(
-        new Paragraph({
-          heading: HeadingLevel.HEADING_2,
-          spacing: { before: 240, after: 120 },
-          keepNext: true,
-          children: [new TextRun({ text: line.slice(3), font: "Verdana", size: 26, bold: true })]
+
+    const token = match[0];
+    if (token.startsWith("**") && token.endsWith("**")) {
+      runs.push(
+        new TextRun({
+          text: token.slice(2, -2),
+          font,
+          size,
+          color,
+          bold: true,
+          italics
         })
       );
+    } else if (token.startsWith("*") && token.endsWith("*")) {
+      runs.push(
+        new TextRun({
+          text: token.slice(1, -1),
+          font,
+          size,
+          color,
+          bold,
+          italics: true
+        })
+      );
+    } else if (token.startsWith("`") && token.endsWith("`")) {
+      runs.push(
+        new TextRun({
+          text: token.slice(1, -1),
+          font,
+          size,
+          color: MUTED_COLOR,
+          bold,
+          italics
+        })
+      );
+    }
+
+    lastIndex = tokenRegex.lastIndex;
+  }
+
+  if (lastIndex < cleaned.length) {
+    const rest = cleaned.slice(lastIndex);
+    if (rest) {
+      runs.push(new TextRun({ text: rest, font, size, color, bold, italics }));
+    }
+  }
+
+  if (runs.length === 0) {
+    runs.push(new TextRun({ text: "", font, size, color, bold, italics }));
+  }
+
+  return runs;
+}
+
+function isTableRow(line) {
+  const trimmed = line.trim();
+  return trimmed.startsWith("|") && trimmed.endsWith("|") && trimmed.split("|").length >= 3;
+}
+
+function isSeparatorRow(cells) {
+  return cells.every((c) => /^:?-+:?$/.test(c.trim()));
+}
+
+function buildWordTable(rows) {
+  const parsedRows = rows
+    .map((line) =>
+      line
+        .trim()
+        .slice(1, -1)
+        .split("|")
+        .map((cell) => cell.trim())
+    )
+    .filter((cells, idx) => !(idx === 1 && isSeparatorRow(cells)));
+
+  if (parsedRows.length === 0) return null;
+
+  const colCount = Math.max(...parsedRows.map((r) => r.length));
+  const colWidthPct = Math.floor(100 / colCount);
+
+  const tableRows = parsedRows.map((cells, rowIndex) => {
+    const isHeader = rowIndex === 0;
+    const cellNodes = [];
+
+    for (let c = 0; c < colCount; c++) {
+      const cellText = cells[c] || "";
+      const shading = isHeader
+        ? { type: ShadingType.CLEAR, color: "auto", fill: TABLE_HEADER_BG }
+        : rowIndex % 2 === 0
+          ? { type: ShadingType.CLEAR, color: "auto", fill: TABLE_ALT_BG }
+          : undefined;
+
+      cellNodes.push(
+        new TableCell({
+          width: { size: colWidthPct, type: WidthType.PERCENTAGE },
+          shading,
+          margins: { top: 100, bottom: 100, left: 140, right: 140 },
+          borders: {
+            top: { style: BorderStyle.SINGLE, size: 4, color: BORDER_COLOR },
+            bottom: { style: BorderStyle.SINGLE, size: 4, color: BORDER_COLOR },
+            left: { style: BorderStyle.SINGLE, size: 4, color: BORDER_COLOR },
+            right: { style: BorderStyle.SINGLE, size: 4, color: BORDER_COLOR }
+          },
+          children: [
+            new Paragraph({
+              spacing: { before: 0, after: 0 },
+              children: parseInlineRuns(cellText, {
+                font: "Verdana",
+                size: 18,
+                color: isHeader ? "FFFFFF" : TEXT_COLOR,
+                bold: isHeader
+              })
+            })
+          ]
+        })
+      );
+    }
+
+    return new TableRow({
+      tableHeader: isHeader,
+      cantSplit: true,
+      children: cellNodes
+    });
+  });
+
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: tableRows
+  });
+}
+
+function buildDocxChildren(markdownText) {
+  const lines = normalizeText(markdownText).split("\n");
+  const children = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const rawLine = lines[i];
+    const line = rawLine.trim();
+
+    if (!line) {
+      i++;
       continue;
     }
-    paragraphs.push(
+
+    if (line === "--- PAGEBREAK ---") {
+      children.push(new Paragraph({ children: [new PageBreak()] }));
+      i++;
+      continue;
+    }
+
+    if (/^---+$/.test(line)) {
+      children.push(
+        new Paragraph({
+          spacing: { before: 140, after: 140 },
+          border: {
+            bottom: { style: BorderStyle.SINGLE, size: 6, color: BORDER_COLOR, space: 1 }
+          }
+        })
+      );
+      i++;
+      continue;
+    }
+
+    if (isTableRow(line)) {
+      const tableLines = [];
+      while (i < lines.length && isTableRow(lines[i].trim())) {
+        tableLines.push(lines[i].trim());
+        i++;
+      }
+      const table = buildWordTable(tableLines);
+      if (table) {
+        children.push(table);
+        children.push(new Paragraph({ spacing: { before: 0, after: 120 } }));
+      }
+      continue;
+    }
+
+    if (line.startsWith("### ")) {
+      children.push(
+        new Paragraph({
+          heading: HeadingLevel.HEADING_3,
+          spacing: { before: 200, after: 80 },
+          keepNext: true,
+          children: parseInlineRuns(line.slice(4), {
+            font: "Verdana",
+            size: 21,
+            color: MUTED_COLOR,
+            bold: true
+          })
+        })
+      );
+      i++;
+      continue;
+    }
+
+    if (line.startsWith("## ")) {
+      children.push(
+        new Paragraph({
+          heading: HeadingLevel.HEADING_2,
+          spacing: { before: 260, after: 100 },
+          keepNext: true,
+          border: {
+            bottom: { style: BorderStyle.SINGLE, size: 4, color: BORDER_COLOR, space: 4 }
+          },
+          children: parseInlineRuns(line.slice(3), {
+            font: "Verdana",
+            size: 24,
+            color: TEXT_COLOR,
+            bold: true
+          })
+        })
+      );
+      i++;
+      continue;
+    }
+
+    if (line.startsWith("# ")) {
+      children.push(
+        new Paragraph({
+          heading: HeadingLevel.HEADING_1,
+          spacing: { before: 60, after: 160 },
+          keepNext: true,
+          border: {
+            bottom: { style: BorderStyle.SINGLE, size: 12, color: BRAND_COLOR, space: 6 }
+          },
+          children: parseInlineRuns(line.slice(2), {
+            font: "Verdana",
+            size: 30,
+            color: BRAND_COLOR,
+            bold: true
+          })
+        })
+      );
+      i++;
+      continue;
+    }
+
+    const bulletMatch = /^[-*]\s+(.+)$/.exec(line);
+    if (bulletMatch) {
+      children.push(
+        new Paragraph({
+          numbering: { reference: "wset-bullets", level: 0 },
+          spacing: { before: 30, after: 70 },
+          children: parseInlineRuns(bulletMatch[1], {
+            font: "Verdana",
+            size: 19,
+            color: TEXT_COLOR
+          })
+        })
+      );
+      i++;
+      continue;
+    }
+
+    const numberedMatch = /^\d+\.\s+(.+)$/.exec(line);
+    if (numberedMatch) {
+      children.push(
+        new Paragraph({
+          numbering: { reference: "wset-numbers", level: 0 },
+          spacing: { before: 30, after: 70 },
+          children: parseInlineRuns(numberedMatch[1], {
+            font: "Verdana",
+            size: 19,
+            color: TEXT_COLOR
+          })
+        })
+      );
+      i++;
+      continue;
+    }
+
+    children.push(
       new Paragraph({
-        spacing: { after: 100 },
-        children: [new TextRun({ text: line, font: "Verdana", size: 22 })]
+        spacing: { before: 40, after: 110, line: 276 },
+        children: parseInlineRuns(line, {
+          font: "Verdana",
+          size: 19,
+          color: TEXT_COLOR
+        })
       })
     );
+    i++;
   }
-  return paragraphs;
+
+  return children;
 }
 
 app.post("/fiche", async (req, res) => {
@@ -69,7 +368,7 @@ app.post("/fiche", async (req, res) => {
     }
 
     const geminiRes = await fetch(
-`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${API_KEY}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -84,12 +383,12 @@ app.post("/fiche", async (req, res) => {
     const geminiData = await geminiRes.json();
     if (!geminiRes.ok) {
       return res.status(geminiRes.status).json({
-        error: geminiData?.error?.message || "Fout bij Gemini API"
+        error: geminiData.error?.message || "Fout bij Gemini API"
       });
     }
 
     const text =
-      geminiData?.candidates?.[0]?.content?.parts
+      geminiData.candidates?.[0]?.content?.parts
         ?.map((p) => p.text || "")
         .join("\n")
         .trim() || "";
@@ -97,12 +396,43 @@ app.post("/fiche", async (req, res) => {
     let docxBase64 = null;
     if (exportDocx && text) {
       const doc = new Document({
+        numbering: {
+          config: [
+            {
+              reference: "wset-bullets",
+              levels: [
+                {
+                  level: 0,
+                  format: LevelFormat.BULLET,
+                  text: "•",
+                  alignment: AlignmentType.LEFT,
+                  style: { paragraph: { indent: { left: 540, hanging: 260 } } }
+                }
+              ]
+            },
+            {
+              reference: "wset-numbers",
+              levels: [
+                {
+                  level: 0,
+                  format: LevelFormat.DECIMAL,
+                  text: "%1.",
+                  alignment: AlignmentType.LEFT,
+                  style: { paragraph: { indent: { left: 540, hanging: 260 } } }
+                }
+              ]
+            }
+          ]
+        },
         sections: [
           {
             properties: {
-              page: { size: { width: 11906, height: 16838 } }
+              page: {
+                size: { width: 11906, height: 16838 },
+                margin: { top: 900, right: 900, bottom: 900, left: 900 }
+              }
             },
-            children: buildDocxParagraphs(text)
+            children: buildDocxChildren(text)
           }
         ]
       });
