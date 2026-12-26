@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="WSET Fiches" />
+  <meta name="theme-color" content="#7a1f3d" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <title>WSET Diploma Wijnfiche App</title>
   <style>
@@ -36,7 +37,7 @@
       border-radius: 14px;
       padding: 16px;
       margin-bottom: 14px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     }
     label { display: block; font-size: 0.85rem; color: #333; margin: 10px 0 6px; font-weight: 600; }
     input, select, textarea {
@@ -50,6 +51,29 @@
     }
     textarea { min-height: 120px; resize: vertical; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #f9f9fb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .check-row label {
+      margin: 0;
+      cursor: pointer;
+      font-size: 0.92rem;
+      color: #111;
+    }
     .thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
     .thumb {
       background: #f9f9fb;
@@ -98,12 +122,35 @@
     .output th, .output td { border: 1px solid #d0d0d8; padding: 8px 10px; text-align: left; vertical-align: top; }
     .output th { background: #f2f2f6; font-weight: 700; }
     .status { font-size: 0.85rem; color: var(--accent); margin-top: 8px; font-weight: 600; }
+
+    @media print {
+      body { background: #ffffff !important; padding: 0 !important; }
+      .wrap > h1,
+      .wrap > .sub,
+      .card:first-of-type,
+      .card:last-of-type > label,
+      .row,
+      .status {
+        display: none !important;
+      }
+      .card:last-of-type {
+        border: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .output {
+        border: 0 !important;
+        padding: 0 !important;
+        font-size: 10.5pt !important;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>WSET Diploma Wijnfiches</h1>
-    <div class="sub">Voorbereiding lessen, degustaties &amp; restaurantservice (iPhone &amp; iPad PWA)</div>
+    <h1>WSET Wijnfiches</h1>
+    <div class="sub">Leerlingenfiches, degustaties &amp; restaurantservice (iPhone &amp; iPad PWA)</div>
 
     <div class="card">
       <div class="grid">
@@ -112,30 +159,27 @@
           <input id="endpoint" type="url" placeholder="/fiche of https://wset-app-1.onrender.com/fiche" />
         </div>
         <div>
-          <label for="target">Doelgroep</label>
-          <select id="target">
-            <option value="docentenniveau WSET 4 (met begrijpelijke didactische synthese voor leerlingen sommellerie)" selected>Docentenniveau WSET 4 (standaard)</option>
-            <option value="7de jaar sommelier">7de jaar sommelier</option>
-            <option value="WSET 2">WSET 2</option>
-            <option value="WSET 3">WSET 3</option>
-          </select>
-        </div>
-        <div>
-          <label for="depth">Gewenste diepgang</label>
-          <select id="depth">
-            <option value="uitgebreid" selected>Uitgebreid</option>
-            <option value="beknoptere versie voor leerlingen">Beknoptere versie voor leerlingen</option>
+          <label for="level">WSET-niveau</label>
+          <select id="level">
+            <option value="WSET Level 2" selected>WSET Level 2 (standaard)</option>
+            <option value="WSET Level 3">WSET Level 3</option>
+            <option value="WSET Level 4">WSET Level 4</option>
           </select>
         </div>
         <div>
           <label for="outputFormat">Uitvoer</label>
           <select id="outputFormat">
-            <option value="tekst in de chat" selected>Tekst in de app</option>
+            <option value="tekst in de app" selected>Tekst in de app</option>
             <option value="Word (gestructureerde tekst klaar voor export)">Word-klaar</option>
             <option value="PDF (gestructureerde tekst klaar voor export)">PDF-klaar</option>
             <option value="Word en PDF">Word en PDF</option>
           </select>
         </div>
+      </div>
+
+      <div class="check-row">
+        <input id="expandedMode" type="checkbox" />
+        <label for="expandedMode">Meer uitgebreide fiche (standaard: beknopte leerlingenfiche)</label>
       </div>
 
       <label for="wines">Wijnen, etiketten of notities</label>
@@ -148,7 +192,7 @@
         </div>
         <div>
           <label for="extra">Aanvullende aandachtspunten / huisstijl</label>
-          <textarea id="extra" style="min-height: 76px;" placeholder="Voorbeeldfiche, SAT-versie, Belgische prijsfocus..."></textarea>
+          <textarea id="extra" style="min-height: 76px;" placeholder="SAT-versie, Belgische prijsfocus..."></textarea>
         </div>
       </div>
 
@@ -160,6 +204,7 @@
         <button id="generateBtn" type="button">Genereer fiche</button>
         <button id="copyBtn" type="button" class="secondary">Kopieer tekst</button>
         <button id="downloadMdBtn" type="button" class="secondary">Download .md</button>
+        <button id="downloadPdfBtn" type="button" class="secondary">Download PDF</button>
         <button id="downloadDocxBtn" type="button" class="secondary" disabled>Download .docx</button>
       </div>
       <div id="status" class="status"></div>
@@ -172,33 +217,23 @@
   </div>
 
   <script>
-    const SYSTEM_PROMPT = `Je bent een ervaren sommelier, wijnonderzoeker en wijndocent op WSET Level 4 Diploma-niveau. Maak uitgebreide, betrouwbare en didactisch brugbare technische wijnfiches in het Nederlands.
-Volg strikt de 19 onderdelen van de WSET Diploma-fiche:
-1. Identiteit (voor- en achteretiket, producent/bottelaar/merk/importeur, twijfel expliciet melden).
-2. Onderzoek en bronvolgorde (1. officiële fiche, 2. website producent, 3. appellatieorganisatie, 4. importeur, 5. vakpublicaties; geen verzinsels; 'Niet bevestigd door de producent' of 'Waarschijnlijk').
-3. Titel en overzichtstabel.
-4. Producent en domein.
-5. Geografische situering en appellatie.
-6. Klimaat, bodem en wijngaard (oorzaak -> effect -> stijl).
-7. Druivenrassen en hun bijdrage.
-8. Jaargang.
-9. Wijnbouw, vinificatie en rijping (incl. hout en categoriewijzigingen).
-10. Uitgebreide proefbeschrijving (WSET Level 4 SAT; indien niet geproefd: 'Verwachte proefbeschrijving op basis van herkomst, druiven en productiegegevens — de wijn is niet zelf geproefd.').
-11. Kwaliteitsbeoordeling en bewaarpotentieel.
-12. Professionele restaurantservice.
-13. Wijn-spijscombinaties (klassiek, Belgisch/Frans, eigentijds, vegetarisch + 1 minder geschikte).
-14. Prijs en verkrijgbaarheid (Belgische winkelprijs incl. btw, flesinhoud, raadpleegdatum, bronlink).
-15. Didactische synthese (5 kernpunten, 3 verklarende verbanden, 3 mondelinge controlevragen met modelantwoord, voorstelling aan tafel ~30s).
-16. Bronnen en onzekerheden + blok 'Niet bevestigde gegevens'.
-17. Schrijfstijl en diepgang (helder Nederlands, Verdana 11-logica bij export).
-18. Opmaak bij Word/PDF-aanvragen.
-19. Werkwijze en eindcontrole.`;
+    const BASE_SYSTEM_PROMPT = `Je bent een ervaren wijndocent en sommelier. Maak heldere, betrouwbare technische wijnfiches in het Nederlands.
+
+Verplichte structuur- en inhoudsregels:
+- Begin ALTIJD direct met de hoofdtitel (# ...) en de overzichtstabel.
+- Laat de volgende rubrieken volledig WEG:
+  * Rubriek 1: Identiteit van de wijn (geen aparte identiteitssectie vooraf)
+  * Rubriek 2: Onderzoeksverantwoording / bronvolgorde
+  * Rubriek 15: Didactische synthese
+- Neem de overige relevante inhoud van de wijnfiche op (producent/domein, geografie & appellatie, klimaat/bodem/wijngaard, druivenrassen, jaargang, wijnbouw/vinificatie/rijping, proefbeschrijving, kwaliteit & bewaarpotentieel, restaurantservice, wijn-spijs, prijs/verkrijgbaarheid, bronnen/onzekerheden).
+- Pas taal, terminologie en diepgang strikt aan aan het gekozen WSET-niveau en of het een leerlingenfiche of uitgebreide fiche betreft.
+- Vermijd onbevestigde claims; markeer onzekerheden kort als 'Waarschijnlijk' of 'Niet bevestigd'.`;
 
     const els = {
       endpoint: document.getElementById("endpoint"),
-      target: document.getElementById("target"),
-      depth: document.getElementById("depth"),
+      level: document.getElementById("level"),
       outputFormat: document.getElementById("outputFormat"),
+      expandedMode: document.getElementById("expandedMode"),
       wines: document.getElementById("wines"),
       menu: document.getElementById("menu"),
       extra: document.getElementById("extra"),
@@ -207,6 +242,7 @@ Volg strikt de 19 onderdelen van de WSET Diploma-fiche:
       generateBtn: document.getElementById("generateBtn"),
       copyBtn: document.getElementById("copyBtn"),
       downloadMdBtn: document.getElementById("downloadMdBtn"),
+      downloadPdfBtn: document.getElementById("downloadPdfBtn"),
       downloadDocxBtn: document.getElementById("downloadDocxBtn"),
       status: document.getElementById("status"),
       output: document.getElementById("output"),
@@ -331,11 +367,15 @@ Volg strikt de 19 onderdelen van de WSET Diploma-fiche:
     });
 
     function buildUserPrompt() {
+      const modeLabel = els.expandedMode.checked
+        ? "Meer uitgebreide fiche (met extra technische en analytische toelichting)"
+        : "Beknopte fiche voor leerlingen";
+
       return [
         "Mijn input voor deze opdracht",
         `- Wijnen, etiketten of documenten: ${els.wines.value.trim() || "[zie bijlagen]"}`,
-        `- Doelgroep: ${els.target.value}`,
-        `- Gewenste diepgang: ${els.depth.value}`,
+        `- Niveau: ${els.level.value}`,
+        `- Type fiche: ${modeLabel}`,
         `- Uitvoer: ${els.outputFormat.value}`,
         `- Voorbeeldfiche of huisstijl: ${els.extra.value.trim() || "[geen]"}`,
         `- Menu voor wijn-spijsadvies: ${els.menu.value.trim() || "[geen]"}`,
@@ -346,19 +386,21 @@ Volg strikt de 19 onderdelen van de WSET Diploma-fiche:
     els.generateBtn.addEventListener("click", async () => {
       const endpoint = (els.endpoint.value || defaultEndpoint).trim();
       const userPrompt = buildUserPrompt();
+      const wantsDocx = els.outputFormat.value.toLowerCase().includes("word");
+
       els.generateBtn.disabled = true;
       latestDocxBase64 = null;
       els.downloadDocxBtn.disabled = true;
-      els.status.textContent = "Bezig met onderzoeken en opstellen van de fiche...";
+      els.status.textContent = "Bezig met opstellen van de fiche...";
       try {
         const res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            systemPrompt: SYSTEM_PROMPT,
+            systemPrompt: BASE_SYSTEM_PROMPT,
             userPrompt,
             attachments,
-            exportDocx: true
+            exportDocx: wantsDocx
           })
         });
         const data = await res.json();
@@ -390,6 +432,19 @@ Volg strikt de 19 onderdelen van de WSET Diploma-fiche:
       a.download = `wset-fiche-${new Date().toISOString().slice(0, 10)}.md`;
       a.click();
       URL.revokeObjectURL(url);
+    });
+
+    els.downloadPdfBtn.addEventListener("click", () => {
+      const text = (els.output.innerText || "").trim();
+      if (!text || text === "Nog geen fiche gegenereerd.") {
+        els.status.textContent = "Genereer eerst een fiche voor je een PDF downloadt.";
+        return;
+      }
+      const prevTitle = document.title;
+      const stamp = new Date().toISOString().slice(0, 10);
+      document.title = `wset-fiche-${stamp}`;
+      window.print();
+      setTimeout(() => { document.title = prevTitle; }, 500);
     });
 
     els.downloadDocxBtn.addEventListener("click", () => {
