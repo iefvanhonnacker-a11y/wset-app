@@ -339,15 +339,12 @@ function buildFooter() {
     children: [
       new Paragraph({
         alignment: AlignmentType.CENTER,
-        spacing: { before: 80, after: 0 },
-        border: {
-          top: { style: BorderStyle.SINGLE, size: 4, color: BORDER_COLOR, space: 4 }
-        },
+        spacing: { before: 0, after: 0 },
         children: [
           new TextRun({
             text: "Ief Vanhonnacker DipWSET",
-            font: "Verdana",
-            size: 17,
+            font: "Arial",
+            size: 15,
             color: MUTED_COLOR
           })
         ]
@@ -439,7 +436,13 @@ app.post("/fiche", async (req, res) => {
             properties: {
               page: {
                 size: { width: 11906, height: 16838 },
-                margin: { top: 900, right: 900, bottom: 1100, left: 900 }
+                margin: {
+                  top: 850,
+                  right: 850,
+                  bottom: 650,
+                  left: 850,
+                  footer: 350
+                }
               }
             },
             footers: {
