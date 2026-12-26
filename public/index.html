@@ -126,7 +126,7 @@
     .print-footer { display: none; }
 
     @media print {
-      @page { margin: 14mm 14mm 22mm 14mm; }
+      @page { margin: 10mm 10mm 14mm 10mm; }
       body { background: #ffffff !important; padding: 0 !important; }
       .wrap > h1,
       .wrap > .sub,
@@ -145,22 +145,23 @@
       .output {
         border: 0 !important;
         padding: 0 !important;
-        font-size: 10.5pt !important;
+        font-size: 10pt !important;
       }
       .print-footer {
         display: flex;
         justify-content: center;
-        align-items: center;
+        align-items: flex-end;
         position: fixed;
         bottom: 0;
         left: 0;
         right: 0;
-        height: 14mm;
-        background: #ffffff;
-        font-family: Verdana, Geneva, sans-serif;
-        font-size: 9pt;
+        height: 6mm;
+        padding-bottom: 1mm;
+        background: transparent;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 7.5pt;
+        line-height: 1;
         color: #555555;
-        border-top: 1px solid #e0e0e5;
       }
     }
   </style>
