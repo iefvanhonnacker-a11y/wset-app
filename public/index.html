@@ -221,8 +221,6 @@
 
       <div class="row">
         <button id="generateBtn" type="button">Genereer fiche</button>
-        <button id="copyBtn" type="button" class="secondary">Kopieer tekst</button>
-        <button id="downloadMdBtn" type="button" class="secondary">Download .md</button>
         <button id="downloadPdfBtn" type="button" class="secondary">Download PDF</button>
         <button id="downloadDocxBtn" type="button" class="secondary" disabled>Download .docx</button>
       </div>
@@ -268,8 +266,6 @@ Verplichte structuur- en inhoudsregels:
       files: document.getElementById("files"),
       thumbs: document.getElementById("thumbs"),
       generateBtn: document.getElementById("generateBtn"),
-      copyBtn: document.getElementById("copyBtn"),
-      downloadMdBtn: document.getElementById("downloadMdBtn"),
       downloadPdfBtn: document.getElementById("downloadPdfBtn"),
       downloadDocxBtn: document.getElementById("downloadDocxBtn"),
       status: document.getElementById("status"),
@@ -282,7 +278,6 @@ Verplichte structuur- en inhoudsregels:
 
     let attachments = [];
     let latestDocxBase64 = null;
-    let latestRawMarkdown = "";
 
     function escapeHtml(str) {
       return str
@@ -435,8 +430,8 @@ Verplichte structuur- en inhoudsregels:
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Onbekende fout");
-        latestRawMarkdown = (data.text || "").replace(/^#{1,6}\s*/gm, "");
-        els.output.innerHTML = renderMarkdown(latestRawMarkdown);
+        const cleanMarkdown = (data.text || "").replace(/^#{1,6}\s*/gm, "");
+        els.output.innerHTML = renderMarkdown(cleanMarkdown);
         if (data.docxBase64) {
           latestDocxBase64 = data.docxBase64;
           els.downloadDocxBtn.disabled = false;
@@ -447,21 +442,6 @@ Verplichte structuur- en inhoudsregels:
       } finally {
         els.generateBtn.disabled = false;
       }
-    });
-
-    els.copyBtn.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(els.output.innerText);
-      els.status.textContent = "Gekopieerd naar klembord.";
-    });
-
-    els.downloadMdBtn.addEventListener("click", () => {
-      const blob = new Blob([latestRawMarkdown || els.output.innerText], { type: "text/markdown;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `wset-fiche-${new Date().toISOString().slice(0, 10)}.md`;
-      a.click();
-      URL.revokeObjectURL(url);
     });
 
     els.downloadPdfBtn.addEventListener("click", () => {
